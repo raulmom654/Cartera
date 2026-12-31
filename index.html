@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Cartera — Personal Finance Tracker</title>
+  <meta name="description" content="Track expenses, categorized income, credit and debit cards, payment due days, balances, and notes offline on Android." />
+  <meta name="theme-color" content="#0F514E" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header" id="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <img src="icons/icon-192.png" alt="Cartera" class="brand-logo" />
+          <h1 class="brand-title">Cartera</h1>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="theme-toggle-btn" type="button" aria-label="Toggle color theme" title="Toggle theme"></button>
+        </div>
+      </div>
+      <div class="month-bar" id="month-bar" aria-label="Selected month">
+        <button class="month-btn" id="prev-month-btn" type="button" aria-label="Previous month"></button>
+        <span class="month-label" id="month-label">December 2026</span>
+        <button class="month-btn" id="next-month-btn" type="button" aria-label="Next month"></button>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="app-main">
+      <!-- HOME / OVERVIEW -->
+      <section class="view active" id="view-home" aria-label="Overview"></section>
+
+      <!-- CARDS / WALLET -->
+      <section class="view" id="view-cards" aria-label="Cards and Accounts"></section>
+
+      <!-- ACTIVITY / RECORDS -->
+      <section class="view" id="view-activity" aria-label="Activity Ledger"></section>
+
+      <!-- CATEGORIES & PREFERENCES -->
+      <section class="view" id="view-categories" aria-label="Categories and Settings"></section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-tab="home" type="button" id="nav-home">
+        <span class="nav-icon"></span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-tab="cards" type="button" id="nav-cards">
+        <span class="nav-icon"></span>
+        <span>Cards</span>
+      </button>
+      <div class="fab-slot">
+        <button class="fab-btn" id="fab-add-btn" type="button" aria-label="Add record" title="Add income, expense, or payment"></button>
+      </div>
+      <button class="nav-item" data-tab="activity" type="button" id="nav-activity">
+        <span class="nav-icon"></span>
+        <span>Activity</span>
+      </button>
+      <button class="nav-item" data-tab="categories" type="button" id="nav-categories">
+        <span class="nav-icon"></span>
+        <span>Categories</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Transaction Sheet -->
+  <div class="sheet-backdrop" id="tx-sheet" role="dialog" aria-modal="true" aria-labelledby="tx-sheet-title">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="tx-sheet-title">New Record</h2>
+        <button class="icon-btn" type="button" data-close="tx-sheet" aria-label="Close"></button>
+      </div>
+      <form class="sheet-body" id="tx-form" novalidate>
+        <input type="hidden" id="tx-id" />
+        <div class="segmented three" id="tx-type-seg">
+          <button type="button" class="seg-btn active expense" data-type="expense">Expense</button>
+          <button type="button" class="seg-btn" data-type="income">Income</button>
+          <button type="button" class="seg-btn" data-type="transfer">Pay Card</button>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="tx-amount">Amount</label>
+          <div class="amount-wrap">
+            <span class="amount-prefix">$</span>
+            <input id="tx-amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" class="input amount-input" required />
+            <span class="amount-suffix">MXN</span>
+          </div>
+          <div id="tx-pay-full-wrap" class="hidden" style="margin-top:4px;">
+            <button type="button" class="pay-chip" id="tx-pay-full-btn">Pay full balance</button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="tx-date">Date</label>
+          <input id="tx-date" type="date" class="input" required />
+        </div>
+
+        <!-- Category picker (Expense / Income) -->
+        <div class="form-field" id="tx-category-wrap">
+          <div class="form-label">
+            <span>Category</span>
+            <button type="button" class="text-btn" id="tx-quick-new-cat">+ New</button>
+          </div>
+          <div class="cat-chip-grid" id="tx-category-chips"></div>
+          <input type="hidden" id="tx-category-id" />
+        </div>
+
+        <!-- Single Account (Expense / Income) -->
+        <div class="form-field" id="tx-account-wrap">
+          <label class="form-label" for="tx-account-id">Card / Account</label>
+          <select id="tx-account-id" class="select"></select>
+        </div>
+
+        <!-- Transfer Accounts (Pay Card) -->
+        <div class="form-row hidden" id="tx-transfer-wrap">
+          <div class="form-field">
+            <label class="form-label" for="tx-from-account">From Account</label>
+            <select id="tx-from-account" class="select"></select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="tx-to-card">To Credit Card</label>
+            <select id="tx-to-card" class="select"></select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="tx-note">Note <span style="font-weight:400;color:var(--text-muted);">(saved with this record)</span></label>
+          <textarea id="tx-note" class="textarea" maxlength="280" placeholder="Add a note (e.g., Supermarket groceries, client invoice #104, monthly payment)..."></textarea>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-danger hidden" id="tx-delete-btn">Delete</button>
+          <button type="submit" class="btn btn-primary btn-full" id="tx-save-btn">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Card Sheet -->
+  <div class="sheet-backdrop" id="card-sheet" role="dialog" aria-modal="true" aria-labelledby="card-sheet-title">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="card-sheet-title">Register Card</h2>
+        <button class="icon-btn" type="button" data-close="card-sheet" aria-label="Close"></button>
+      </div>
+      <form class="sheet-body" id="card-form" novalidate>
+        <input type="hidden" id="card-id" />
+        <div class="segmented" id="card-type-seg">
+          <button type="button" class="seg-btn active" data-ctype="credit">Credit Card</button>
+          <button type="button" class="seg-btn" data-ctype="debit">Debit Card</button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field" style="grid-column: span 2;">
+            <label class="form-label" for="card-name">Card Name</label>
+            <input id="card-name" type="text" class="input" maxlength="40" placeholder="e.g., BBVA Azul, Nu Crédito" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label class="form-label" for="card-last4">Last 4 digits</label>
+            <input id="card-last4" type="text" inputmode="numeric" maxlength="4" class="input tabular" placeholder="4821" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="card-balance" id="card-balance-label">Current Owed</label>
+            <input id="card-balance" type="number" step="0.01" inputmode="decimal" class="input tabular" placeholder="0.00" />
+          </div>
+        </div>
+
+        <div class="form-field" id="card-limit-wrap">
+          <label class="form-label" for="card-limit">Credit Limit (MXN)</label>
+          <input id="card-limit" type="number" step="0.01" min="0" inputmode="decimal" class="input tabular" placeholder="25000.00" />
+        </div>
+
+        <div class="form-row" id="card-dates-wrap">
+          <div class="form-field">
+            <label class="form-label" for="card-cutoff-day">Cut-off Day (1–31)</label>
+            <input id="card-cutoff-day" type="number" min="1" max="31" inputmode="numeric" class="input tabular" placeholder="15" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="card-due-day">Payment Due Day (1–31)</label>
+            <input id="card-due-day" type="number" min="1" max="31" inputmode="numeric" class="input tabular" placeholder="5" />
+          </div>
+        </div>
+
+        <div class="form-field hidden" id="card-debit-day-wrap">
+          <label class="form-label" for="card-debit-day">Recurring Pay / Fee Day <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+          <input id="card-debit-day" type="number" min="1" max="31" inputmode="numeric" class="input tabular" placeholder="e.g., 15 or 30" />
+        </div>
+
+        <div class="form-field">
+          <span class="form-label">Card Color</span>
+          <div class="swatch-grid" id="card-color-grid"></div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="card-note">Note <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+          <textarea id="card-note" class="textarea" maxlength="200" placeholder="e.g., Auto-pay enabled, no annual fee with 1 purchase/month..."></textarea>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-danger hidden" id="card-delete-btn">Delete</button>
+          <button type="submit" class="btn btn-primary btn-full" id="card-save-btn">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Category Sheet -->
+  <div class="sheet-backdrop" id="cat-sheet" role="dialog" aria-modal="true" aria-labelledby="cat-sheet-title">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="cat-sheet-title">New Category</h2>
+        <button class="icon-btn" type="button" data-close="cat-sheet" aria-label="Close"></button>
+      </div>
+      <form class="sheet-body" id="cat-form" novalidate>
+        <input type="hidden" id="cat-id" />
+        <div class="segmented" id="cat-type-seg">
+          <button type="button" class="seg-btn active income" data-ktype="income">Income</button>
+          <button type="button" class="seg-btn" data-ktype="expense">Expense</button>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="cat-name">Category Name</label>
+          <input id="cat-name" type="text" class="input" maxlength="28" placeholder="e.g., Consulting, Rent, Pet Care" required />
+        </div>
+
+        <div class="form-field">
+          <span class="form-label">Color</span>
+          <div class="swatch-grid" id="cat-color-grid"></div>
+        </div>
+
+        <div class="form-field">
+          <span class="form-label">Icon</span>
+          <div class="icon-grid" id="cat-icon-grid"></div>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-danger hidden" id="cat-delete-btn">Delete</button>
+          <button type="submit" class="btn btn-primary btn-full" id="cat-save-btn">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden JSON import input -->
+  <input type="file" id="import-file-input" accept="application/json" class="hidden" />
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
